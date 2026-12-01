@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.IO;
+using System.Threading;
 
 namespace NFC_Student_ID_Reader
 {
@@ -11,33 +12,128 @@ namespace NFC_Student_ID_Reader
     {
         static void Main(string[] args)
         {
-            string DatabasePath = ("StudentDatabase.txt");
-            string InputUID = Console.ReadLine();
-            Console.Clear();
+            string DatabasePath = "StudentDatabase.txt";
+            string AttendancePath = "Attendance.txt";
+            string LoginPath = "LoginInfo.txt";
+            string UserRole = "";
 
-            foreach (string line in File.ReadAllLines(DatabasePath))
+            Console.WriteLine("Username: ");
+            string InputUsername = Console.ReadLine();
+
+            Console.WriteLine("Password: ");
+            string InputPassword = Console.ReadLine();
+
+            foreach (string line in File.ReadAllLines(LoginPath))
             {
                 string[] parts = line.Split('\t');
 
-                string UID = parts[0];
-                string StudentNO = parts[1];
-                string StudentName = parts[2];
-                
-                if (InputUID == UID)
+                if (InputUsername == parts[0] && InputPassword == parts[1])
                 {
-                    Console.WriteLine($"ID Number: {parts[0]}");
-                    Console.WriteLine($"Student Number: {parts[1]}");
-                    Console.WriteLine($"Student Name: {parts[2]}");
-                    Console.ReadKey();
-                }
-                else
-                {
-                    Console.WriteLine("Not in the Database!");
-                    Console.ReadKey();
+                    if (parts[2] == "Professor") UserRole = "1";
+                    else if (parts[2] == "Guard") UserRole = "2";
+                    else if (parts[2] == "Admin") UserRole = "3";
                 }
             }
 
-            Console.ReadKey();
+            switch (UserRole)
+            {
+                case "1":
+                    Console.Clear();
+                    Console.WriteLine("[1] Start Attendance");
+                    Console.WriteLine("[2] View Class Attendance");
+                    Console.WriteLine("[3] View Student Attendance History");
+                    Console.WriteLine("[4] Record Student Violation");
+                    Console.WriteLine("[5] Search Student");
+                    Console.WriteLine("[6] Logout");
+                    ConsoleKeyInfo ProfChoice = Console.ReadKey();
+
+                    switch (ProfChoice.Key)
+                    {
+                        case ConsoleKey.D1:
+                            while (true)
+                            {
+                                Console.Clear();
+                                Console.Write("Tap ID Card: ");
+                                string IdCard = Console.ReadLine();
+                                bool StudentFound = false;
+                                bool StudentAlreadyScan = false;
+
+                                if (IdCard == "")
+                                {
+                                    break;
+                                }
+
+                                foreach (string stuline in File.ReadAllLines(DatabasePath))
+                                {
+                                    string[] parts1 = stuline.Split('\t');
+
+                                    if (IdCard == parts1[0])
+                                    {
+                                        string StudentUID = parts1[0];
+                                        string StudentName = parts1[1];
+                                        string StudentNumber = parts1[2];
+                                        DateTime CurrentTime = DateTime.Now;
+
+                                        string AttendanceLine = $"{StudentUID}\t{StudentName}\t{StudentNumber}\t{CurrentTime}\n";
+
+                                        Console.Clear();
+
+                                        foreach (string attline in File.ReadAllLines(AttendancePath))
+                                        {
+                                            string[] parts2 = attline.Split('\t');
+
+                                            if (parts2[0] == StudentUID)
+                                            {
+                                                DateTime recordedTime = DateTime.Parse(parts2[3]);
+                                                TimeSpan difference = CurrentTime - recordedTime;
+
+                                                int MinutesPassed = (int)difference.TotalMinutes;
+
+                                                if (MinutesPassed < 15)
+                                                {
+                                                    Console.WriteLine("Cannot Scan Again!");
+                                                    StudentAlreadyScan = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+
+                                        if (!StudentAlreadyScan)
+                                        {
+                                            Console.WriteLine("Student Recorded!");
+                                            File.AppendAllText(AttendancePath, AttendanceLine);
+                                        }
+
+                                        StudentFound = true;
+                                        Thread.Sleep(1000);
+                                        break;
+                                    }
+                                }
+
+                                if (!StudentFound)
+                                {
+                                    Console.WriteLine("Student Not Found In Database");
+                                    Console.ReadKey();
+                                }
+                            }
+                            break;
+                        case ConsoleKey.D2:
+                            break;
+                        case ConsoleKey.D3:
+                            break;
+                        case ConsoleKey.D4:
+                            break;
+                        case ConsoleKey.D5:
+                            break;
+                        case ConsoleKey.D6:
+                            break;
+                    }
+                break;
+                case "2":
+                    break;
+                case "3":
+                    break;
+            }
         }
     }
 }

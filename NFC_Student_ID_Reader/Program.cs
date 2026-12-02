@@ -43,7 +43,6 @@ namespace NFC_Student_ID_Reader
                 }
             }
         }
-
         static void ShowProfessorMenu(AttendanceSystem System, User Prof)
         {
             bool ProfMenu = true;

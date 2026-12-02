@@ -164,16 +164,17 @@ namespace NFC_Student_ID_Reader
                 }
 
                 Console.Write("Choice: ");
-                string Input = Console.ReadLine();
+                ConsoleKeyInfo Choice = Console.ReadKey();
+                Console.WriteLine();
 
-                if (Input == "")
+                if (Choice.Key == ConsoleKey.Enter)
                 {
                     return "";
                 }
 
                 try
                 {
-                    int SubjectChoice = Convert.ToInt32(Input);
+                    int SubjectChoice = Convert.ToInt32(Choice.KeyChar.ToString());
 
                     if (SubjectChoice >= 1 && SubjectChoice <= ProfSubjects.Count)
                     {

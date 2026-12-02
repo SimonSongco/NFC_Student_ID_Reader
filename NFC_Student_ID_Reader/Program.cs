@@ -55,231 +55,92 @@ namespace NFC_Student_ID_Reader
             Console.WriteLine("[6] Logout");
             ConsoleKeyInfo ProfChoice = Console.ReadKey();
 
-            switch (ProfChoice.Key)
-            {
-                case ConsoleKey.D1:
-                    System.StartAttendance(Prof);
-                    break;
-                case ConsoleKey.D2:
-                    break;
-                case ConsoleKey.D3:
-                    break;
-                case ConsoleKey.D4:
-                    break;
-                case ConsoleKey.D5:
-                    break;
-                case ConsoleKey.D6:
-                    break;
-            }
-        }
-    }
-
-    public class User
-    {
-        public string Username { get; set; }
-        public string Password { get; set; }
-        public string Role { get; set; }
-        public List<string> Subjects { get; set; } = new List<string>();
-    }
-
-    public class Student
-    {
-        public string UID { get; set; }
-        public string StudentNumber { get; set; }
-        public string Name { get; set; }
-        public List<string> Subjects { get; set; } = new List<string>();
-    }
-
-    public class AttendanceSystem
-    {
-        private string DatabasePath = "StudentDatabase.txt";
-        private string AttendancePath = "Attendance.txt";
-        private string LoginPath = "LoginInfo.txt";
-
-        public User Login(string InputUsername, string InputPassword)
-        {
-            foreach (string Line in File.ReadAllLines(LoginPath))
-            {
-                string[] Parts = Line.Split('\t');
-
-                if (InputUsername == Parts[0] && InputPassword == Parts[1])
-                {
-                    User LoggedInUser = new User
+                    switch (ProfChoice.Key)
                     {
-                        Username = Parts[0],
-                        Password = Parts[1],
-                        Role = Parts[2]
-                    };
+                        case ConsoleKey.D1:
+                            while (true)
+                            {
+                                Console.Clear();
+                                Console.Write("Tap ID Card: ");
+                                string IdCard = Console.ReadLine();
+                                bool StudentFound = false;
+                                bool StudentAlreadyScan = false;
 
-                    if (Parts[2] == "Professor")
-                    {
-                        LoggedInUser.Subjects = Parts.Skip(3).ToList();
+                                if (IdCard == "")
+                                {
+                                    break;
+                                }
+
+                                foreach (string stuline in File.ReadAllLines(DatabasePath))
+                                {
+                                    string[] parts1 = stuline.Split('\t');
+
+                                    if (IdCard == parts1[0])
+                                    {
+                                        string StudentUID = parts1[0];
+                                        string StudentName = parts1[1];
+                                        string StudentNumber = parts1[2];
+                                        DateTime CurrentTime = DateTime.Now;
+
+                                        string AttendanceLine = $"{StudentUID}\t{StudentName}\t{StudentNumber}\t{CurrentTime}\n";
+
+                                        Console.Clear();
+
+                                        foreach (string attline in File.ReadAllLines(AttendancePath))
+                                        {
+                                            string[] parts2 = attline.Split('\t');
+
+                                            if (parts2[0] == StudentUID)
+                                            {
+                                                DateTime recordedTime = DateTime.Parse(parts2[3]);
+                                                TimeSpan difference = CurrentTime - recordedTime;
+
+                                                int MinutesPassed = (int)difference.TotalMinutes;
+
+                                                if (MinutesPassed < 15)
+                                                {
+                                                    Console.WriteLine("Cannot Scan Again!");
+                                                    StudentAlreadyScan = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+
+                                        if (!StudentAlreadyScan)
+                                        {
+                                            Console.WriteLine("Student Recorded!");
+                                            File.AppendAllText(AttendancePath, AttendanceLine);
+                                        }
+
+                                        StudentFound = true;
+                                        Thread.Sleep(1000);
+                                        break;
+                                    }
+                                }
+
+                                if (!StudentFound)
+                                {
+                                    Console.WriteLine("Student Not Found In Database");
+                                    Console.ReadKey();
+                                }
+                            }
+                            break;
+                        case ConsoleKey.D2:
+                            break;
+                        case ConsoleKey.D3:
+                            break;
+                        case ConsoleKey.D4:
+                            break;
+                        case ConsoleKey.D5:
+                            break;
+                        case ConsoleKey.D6:
+                            break;
                     }
-
-                    return LoggedInUser;
-                }
-            }
-
-            return null;
-        }
-
-        public void StartAttendance(User Prof)
-        {
-            string SelectedSubject = SelectSubject(Prof.Subjects);
-            if (SelectedSubject == "") return;
-
-            while (true)
-            {
-                Console.Clear();
-                Console.WriteLine($"Subject: {SelectedSubject}");
-                Console.Write("Tap ID Card: ");
-                string IdCard = Console.ReadLine();
-
-                if (IdCard == "") break;
-
-                ProcessStudentScan(IdCard, SelectedSubject);
-            }
-        }
-
-        private string SelectSubject(List<string> ProfSubjects)
-        {
-            if (ProfSubjects.Count == 0)
-            {
-                Console.Clear();
-                Console.WriteLine("No Subjects Assigned");
-                Console.ReadKey();
-                return "";
-            }
-
-            if (ProfSubjects.Count == 1)
-            {
-                return ProfSubjects[0];
-            }
-
-            while (true)
-            {
-                Console.Clear();
-                Console.WriteLine("Select a Subject for Attendance");
-                for (int i = 0; i < ProfSubjects.Count; i++)
-                {
-                    Console.WriteLine($"[{i + 1}] {ProfSubjects[i]}");
-                }
-
-                Console.Write("Choice: ");
-                string Input = Console.ReadLine();
-
-                if (Input == "")
-                {
-                    return "";
-                }
-
-                try
-                {
-                    int SubjectChoice = Convert.ToInt32(Input);
-
-                    if (SubjectChoice >= 1 && SubjectChoice <= ProfSubjects.Count)
-                    {
-                        return ProfSubjects[SubjectChoice - 1];
-                    }
-                    else
-                    {
-                        Console.WriteLine("Invalid Choice!");
-                        Thread.Sleep(1000);
-                    }
-                }
-                catch
-                {
-                    Console.WriteLine("Invalid Choice!");
-                    Thread.Sleep(1000);
-                }
-            }
-        }
-
-        private void ProcessStudentScan(string IdCard, string SelectedSubject)
-        {
-            Student FoundStudent = FindStudentByUID(IdCard);
-
-            Console.Clear();
-
-            if (FoundStudent == null)
-            {
-                Console.WriteLine("Student Not Found In Database");
-                Console.ReadKey();
-                return;
-            }
-
-            bool HasSubject = false;
-            foreach (string Subject in FoundStudent.Subjects)
-            {
-                if (Subject == SelectedSubject)
-                {
-                    HasSubject = true;
+                break;
+                case "2":
                     break;
-                }
-            }
-
-            if (!HasSubject)
-            {
-                Console.WriteLine("Denied! Student Not Enrolled in This Subject.");
-                Thread.Sleep(1000);
-                return;
-            }
-
-            DateTime CurrentTime = DateTime.Now;
-
-            if (HasRecentlyScanned(FoundStudent.UID, SelectedSubject, CurrentTime))
-            {
-                Console.WriteLine("Cannot Scan Again!");
-            }
-            else
-            {
-                string NewRecord = $"{FoundStudent.UID}\t{FoundStudent.Name}\t{FoundStudent.StudentNumber}\t{CurrentTime}\t{SelectedSubject}\n";
-                File.AppendAllText(AttendancePath, NewRecord);
-                Console.WriteLine("Student Recorded!");
-            }
-
-            Thread.Sleep(1000);
-        }
-
-        private Student FindStudentByUID(string IdCard)
-        {
-            foreach (string StudentLine in File.ReadAllLines(DatabasePath))
-            {
-                string[] Parts = StudentLine.Split('\t');
-
-                if (IdCard == Parts[0])
-                {
-                    return new Student
-                    {
-                        UID = Parts[0],
-                        StudentNumber = Parts[1],
-                        Name = Parts[2],
-                        Subjects = Parts.Skip(3).ToList()
-                    };
-                }
-            }
-
-            return null;
-        }
-
-        private bool HasRecentlyScanned(string StudentUID, string SelectedSubject, DateTime CurrentTime)
-        {
-            foreach (string RecordLine in File.ReadAllLines(AttendancePath))
-            {
-                string[] Parts = RecordLine.Split('\t');
-
-                if (Parts[0] == StudentUID && Parts[4] == SelectedSubject)
-                {
-                    DateTime RecordedTime = DateTime.Parse(Parts[3]);
-                    TimeSpan Difference = CurrentTime - RecordedTime;
-
-                    int MinutesPassed = (int)Difference.TotalMinutes;
-
-                    if (MinutesPassed < 15)
-                    {
-                        return true;
-                    }
-                }
+                case "3":
+                    break;
             }
 
             return false;

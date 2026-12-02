@@ -46,30 +46,33 @@ namespace NFC_Student_ID_Reader
 
         static void ShowProfessorMenu(AttendanceSystem System, User Prof)
         {
-            Console.Clear();
-            Console.WriteLine("[1] Start Attendance");
-            Console.WriteLine("[2] View Class Attendance");
-            Console.WriteLine("[3] View Student Attendance History");
-            Console.WriteLine("[4] Record Student Violation");
-            Console.WriteLine("[5] Search Student");
-            Console.WriteLine("[6] Logout");
-            ConsoleKeyInfo ProfChoice = Console.ReadKey();
-
-            switch (ProfChoice.Key)
+            while(true)
             {
-                case ConsoleKey.D1:
-                    System.StartAttendance(Prof);
-                    break;
-                case ConsoleKey.D2:
-                    break;
-                case ConsoleKey.D3:
-                    break;
-                case ConsoleKey.D4:
-                    break;
-                case ConsoleKey.D5:
-                    break;
-                case ConsoleKey.D6:
-                    break;
+                Console.Clear();
+                Console.WriteLine("[1] Start Attendance");
+                Console.WriteLine("[2] View Class Attendance");
+                Console.WriteLine("[3] View Student Attendance History");
+                Console.WriteLine("[4] Record Student Violation");
+                Console.WriteLine("[5] Search Student");
+                Console.WriteLine("[6] Logout");
+                ConsoleKeyInfo ProfChoice = Console.ReadKey();
+
+                switch (ProfChoice.Key)
+                {
+                    case ConsoleKey.D1:
+                        System.StartAttendance(Prof);
+                        break;
+                    case ConsoleKey.D2:
+                        break;
+                    case ConsoleKey.D3:
+                        break;
+                    case ConsoleKey.D4:
+                        break;
+                    case ConsoleKey.D5:
+                        break;
+                    case ConsoleKey.D6:
+                        break;
+                }
             }
         }
     }

@@ -46,7 +46,9 @@ namespace NFC_Student_ID_Reader
 
         static void ShowProfessorMenu(AttendanceSystem System, User Prof)
         {
-            while(true)
+            bool ProfMenu = true;
+
+            while(ProfMenu)
             {
                 Console.Clear();
                 Console.WriteLine("[1] Start Attendance");
@@ -71,6 +73,7 @@ namespace NFC_Student_ID_Reader
                     case ConsoleKey.D5:
                         break;
                     case ConsoleKey.D6:
+                        ProfMenu = false;
                         break;
                 }
             }

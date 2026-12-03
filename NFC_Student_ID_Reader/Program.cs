@@ -50,10 +50,9 @@ namespace NFC_Student_ID_Reader
                 Console.Clear();
                 Console.WriteLine("[1] Start Attendance");
                 Console.WriteLine("[2] View Class Attendance");
-                Console.WriteLine("[3] View Student Attendance History");
-                Console.WriteLine("[4] Record Student Violation");
-                Console.WriteLine("[5] View Student Violation");
-                Console.WriteLine("[6] Logout");
+                Console.WriteLine("[3] Record Student Violation");
+                Console.WriteLine("[4] View Student Violation");
+                Console.WriteLine("[5] Logout");
                 ConsoleKeyInfo ProfChoice = Console.ReadKey();
 
                 switch (ProfChoice.Key)
@@ -66,15 +65,17 @@ namespace NFC_Student_ID_Reader
                         }
                         break;
                     case ConsoleKey.D2:
-                        Prof.ViewClassAttendance("");
+                        string ViewSubject = Prof.SelectSubject(Prof.Subjects);
+                        if (ViewSubject != "")
+                        {
+                            Prof.ViewClassAttendance(ViewSubject);
+                        }
                         break;
                     case ConsoleKey.D3:
                         break;
                     case ConsoleKey.D4:
                         break;
                     case ConsoleKey.D5:
-                        break;
-                    case ConsoleKey.D6:
                         Prof.Logout();
                         ProfMenu = false;
                         break;
@@ -200,7 +201,7 @@ namespace NFC_Student_ID_Reader
 
                 try
                 {
-                    int SubjectChoice = Convert.ToInt32(Choice);
+                    int SubjectChoice = Convert.ToInt32(Choice.KeyChar.ToString());
 
                     if (SubjectChoice >= 1 && SubjectChoice <= ProfSubjects.Count)
                     {
@@ -277,13 +278,23 @@ namespace NFC_Student_ID_Reader
         public List<Attendance> ViewClassAttendance(string classID)
         {
             Console.Clear();
+            Console.WriteLine($"Subject: {classID}\n");
             int Count = 1;
 
             foreach (string AttendanceLine in File.ReadAllLines(Attendance.AttendancePath))
             {
                 string[] Parts = AttendanceLine.Split('\t');
-                Console.WriteLine($"[{Count}] {Parts[4]} {Parts[2]} {Parts[1]} {Parts[3]}");
-                Count++;
+
+                if (Parts[4] == classID)
+                {
+                    Console.WriteLine($"[{Count}] {Parts[4]} {Parts[2]} {Parts[1]} {Parts[3]}");
+                    Count++;
+                }
+            }
+
+            if (Count == 1)
+            {
+                Console.WriteLine("No attendance records found for this subject.");
             }
 
             Console.ReadKey();

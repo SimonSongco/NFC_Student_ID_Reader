@@ -11,9 +11,6 @@ namespace NFC_Student_ID_Reader
     {
         static void Main(string[] args)
         {
-            AttendanceSystem Attendance = new AttendanceSystem();
-            AttendanceViewer Viewer = new AttendanceViewer();
-
             while (true)
             {
                 Console.Clear();
@@ -23,7 +20,7 @@ namespace NFC_Student_ID_Reader
                 Console.WriteLine("Password: ");
                 string InputPassword = Console.ReadLine();
 
-                User CurrentUser = Attendance.Login(InputUsername, InputPassword);
+                User CurrentUser = User.Authenticate(InputUsername, InputPassword);
 
                 if (CurrentUser == null)
                 {
@@ -35,7 +32,7 @@ namespace NFC_Student_ID_Reader
                 switch (CurrentUser.Role)
                 {
                     case "Professor":
-                        ShowProfessorMenu(CurrentUser, Attendance, Viewer);
+                        ShowProfessorMenu((Professor)CurrentUser);
                         break;
                     case "Guard":
                         break;
@@ -44,8 +41,7 @@ namespace NFC_Student_ID_Reader
                 }
             }
         }
-
-        static void ShowProfessorMenu(User Prof, AttendanceSystem Attendance, AttendanceViewer Viewer)
+        static void ShowProfessorMenu(Professor Prof)
         {
             bool ProfMenu = true;
 
@@ -63,10 +59,14 @@ namespace NFC_Student_ID_Reader
                 switch (ProfChoice.Key)
                 {
                     case ConsoleKey.D1:
-                        Attendance.StartAttendance(Prof);
+                        string SelectedSubject = Prof.SelectSubject(Prof.Subjects);
+                        if (SelectedSubject != "")
+                        {
+                            Prof.StartAttendance(SelectedSubject);
+                        }
                         break;
                     case ConsoleKey.D2:
-                        Viewer.ViewClassAttendance(Prof);
+                        Prof.ViewClassAttendance("");
                         break;
                     case ConsoleKey.D3:
                         break;
@@ -75,6 +75,7 @@ namespace NFC_Student_ID_Reader
                     case ConsoleKey.D5:
                         break;
                     case ConsoleKey.D6:
+                        Prof.Logout();
                         ProfMenu = false;
                         break;
                 }
@@ -82,27 +83,21 @@ namespace NFC_Student_ID_Reader
         }
     }
 
-    public class User
-    {
-        public string Username { get; set; }
-        public string Password { get; set; }
-        public string Role { get; set; }
-        public List<string> Subjects { get; set; } = new List<string>();
-    }
-    public class Student
-    {
-        public string UID { get; set; }
-        public string StudentNumber { get; set; }
-        public string Name { get; set; }
-        public List<string> Subjects { get; set; } = new List<string>();
-    }
-    public class AttendanceSystem
-    {
-        private string DatabasePath = "StudentDatabase.txt";
-        private string AttendancePath = "Attendance.txt";
-        private string LoginPath = "LoginInfo.txt";
+    // ==================== ABSTRACT USER & SUBCLASSES ====================
 
-        public User Login(string InputUsername, string InputPassword)
+    public abstract class User
+    {
+        protected string username;
+        protected string password;
+        protected string role;
+
+        protected static string LoginPath = "LoginInfo.txt";
+
+        public string Username { get { return username; } }
+        public string Password { get { return password; } }
+        public string Role { get { return role; } }
+
+        public static User Authenticate(string InputUsername, string InputPassword)
         {
             foreach (string Line in File.ReadAllLines(LoginPath))
             {
@@ -110,16 +105,28 @@ namespace NFC_Student_ID_Reader
 
                 if (InputUsername == Parts[0] && InputPassword == Parts[1])
                 {
-                    User LoggedInUser = new User
-                    {
-                        Username = Parts[0],
-                        Password = Parts[1],
-                        Role = Parts[2]
-                    };
+                    User LoggedInUser = null;
 
                     if (Parts[2] == "Professor")
                     {
-                        LoggedInUser.Subjects = Parts.Skip(3).ToList();
+                        Professor Prof = new Professor();
+                        Prof.Subjects = Parts.Skip(3).ToList();
+                        LoggedInUser = Prof;
+                    }
+                    else if (Parts[2] == "Guard")
+                    {
+                        LoggedInUser = new Guard();
+                    }
+                    else if (Parts[2] == "Admin")
+                    {
+                        LoggedInUser = new Admin();
+                    }
+
+                    if (LoggedInUser != null)
+                    {
+                        LoggedInUser.username = Parts[0];
+                        LoggedInUser.password = Parts[1];
+                        LoggedInUser.role = Parts[2];
                     }
 
                     return LoggedInUser;
@@ -128,26 +135,37 @@ namespace NFC_Student_ID_Reader
 
             return null;
         }
-
-        public void StartAttendance(User Prof)
+        public bool Login(string InputUsername, string InputPassword)
         {
-            string SelectedSubject = SelectSubject(Prof.Subjects);
-            if (SelectedSubject == "") return;
-
-            while (true)
+            foreach (string Line in File.ReadAllLines(LoginPath))
             {
-                Console.Clear();
-                Console.WriteLine($"Subject: {SelectedSubject}");
-                Console.Write("Tap ID Card: ");
-                string IdCard = Console.ReadLine();
+                string[] Parts = Line.Split('\t');
 
-                if (IdCard == "") break;
-
-                ProcessStudentScan(IdCard, SelectedSubject);
+                if (InputUsername == Parts[0] && InputPassword == Parts[1])
+                {
+                    username = Parts[0];
+                    password = Parts[1];
+                    role = Parts[2];
+                    return true;
+                }
             }
-        }
 
-        private string SelectSubject(List<string> ProfSubjects)
+            return false;
+        }
+        public void Logout()
+        {
+            username = null;
+            password = null;
+            role = null;
+        }
+    }
+    public class Professor : User
+    {
+        private string professorID;
+        private string department;
+
+        public List<string> Subjects { get; set; } = new List<string>();
+        public string SelectSubject(List<string> ProfSubjects)
         {
             if (ProfSubjects.Count == 0)
             {
@@ -182,7 +200,7 @@ namespace NFC_Student_ID_Reader
 
                 try
                 {
-                    int SubjectChoice = Convert.ToInt32(Choice.KeyChar.ToString());
+                    int SubjectChoice = Convert.ToInt32(Choice);
 
                     if (SubjectChoice >= 1 && SubjectChoice <= ProfSubjects.Count)
                     {
@@ -201,10 +219,27 @@ namespace NFC_Student_ID_Reader
                 }
             }
         }
-
-        private void ProcessStudentScan(string IdCard, string SelectedSubject)
+        public Attendance StartAttendance(string classID)
         {
-            Student FoundStudent = FindStudentByUID(IdCard);
+            NFCReader Reader = new NFCReader();
+            Attendance LastRecord = null;
+
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine($"Subject: {classID}");
+                string IdCard = Reader.ReadStudentID();
+
+                if (IdCard == "") break;
+
+                LastRecord = ProcessStudentScan(IdCard, classID);
+            }
+
+            return LastRecord;
+        }
+        private Attendance ProcessStudentScan(string IdCard, string SelectedSubject)
+        {
+            Student FoundStudent = Student.FindStudentByUID(IdCard);
 
             Console.Clear();
 
@@ -212,11 +247,159 @@ namespace NFC_Student_ID_Reader
             {
                 Console.WriteLine("Student Not Found In Database");
                 Console.ReadKey();
-                return;
+                return null;
             }
 
+            if (!FoundStudent.ValidatedStudent(SelectedSubject))
+            {
+                Console.WriteLine("Denied! Student Not Enrolled in This Subject.");
+                Thread.Sleep(1000);
+                return null;
+            }
+
+            DateTime CurrentTime = DateTime.Now;
+            Attendance Record = null;
+
+            if (Attendance.HasRecentlyScanned(FoundStudent.UID, SelectedSubject, CurrentTime))
+            {
+                Console.WriteLine("Cannot Scan Again!");
+            }
+            else
+            {
+                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, "Present");
+                Record.LogAttendanceTime();
+                Console.WriteLine("Student Recorded!");
+            }
+
+            Thread.Sleep(1000);
+            return Record;
+        }
+        public List<Attendance> ViewClassAttendance(string classID)
+        {
+            Console.Clear();
+            int Count = 1;
+
+            foreach (string AttendanceLine in File.ReadAllLines(Attendance.AttendancePath))
+            {
+                string[] Parts = AttendanceLine.Split('\t');
+                Console.WriteLine($"[{Count}] {Parts[4]} {Parts[2]} {Parts[1]} {Parts[3]}");
+                Count++;
+            }
+
+            Console.ReadKey();
+            return new List<Attendance>();
+        }
+        public ViolationRecord RecordStudentViolation(string studentID, string notes)
+        {
+            return null;
+        }
+    }
+    public class Guard : User
+    {
+        private string guardID;
+        private string assignedGate;
+
+        public ViolationRecord RecordStudentViolation(string studentID, string notes)
+        {
+            return null;
+        }
+
+        public List<ViolationRecord> ViewViolationRecords()
+        {
+            return new List<ViolationRecord>();
+        }
+    }
+    public class Admin : User
+    {
+        private string adminID;
+
+        public List<ViolationRecord> ViewViolationRecords()
+        {
+            return new List<ViolationRecord>();
+        }
+
+        public Student SearchStudentRecords()
+        {
+            return null;
+        }
+
+        public void ManageViolationCategories()
+        {
+        }
+
+        public void ManageViolationRecords()
+        {
+        }
+
+        public void GenerateViolationReport()
+        {
+        }
+    }
+
+    // ==================== NFC READER, STUDENT & ATTENDANCE ====================
+
+    public class NFCReader
+    {
+        private string readerID;
+        private bool isInitialized = true;
+
+        public string ReadStudentID()
+        {
+            Console.Write("Tap ID Card: ");
+            return Console.ReadLine();
+        }
+    }
+    public class Student
+    {
+        private string studentID;
+        private int nfcCardUID;
+        private string fullName;
+        private bool isRegistered;
+
+        private static string DatabasePath = "StudentDatabase.txt";
+
+        public string UID { get; set; }
+        public string StudentNumber { get { return studentID; } }
+        public string Name { get { return fullName; } }
+        public List<string> Subjects { get; set; } = new List<string>();
+
+        public static Student FindStudentByUID(string IdCard)
+        {
+            foreach (string StudentLine in File.ReadAllLines(DatabasePath))
+            {
+                string[] Parts = StudentLine.Split('\t');
+
+                if (IdCard == Parts[0])
+                {
+                    Student Found = new Student
+                    {
+                        UID = Parts[0],
+                        studentID = Parts[1],
+                        fullName = Parts[2],
+                        isRegistered = true,
+                        Subjects = Parts.Skip(3).ToList()
+                    };
+
+                    int ParsedUID;
+                    if (int.TryParse(Parts[0], out ParsedUID))
+                    {
+                        Found.nfcCardUID = ParsedUID;
+                    }
+
+                    return Found;
+                }
+            }
+
+            return null;
+        }
+
+        public bool ValidatedStudent(string SelectedSubject = "")
+        {
+            if (!isRegistered) return false;
+            if (SelectedSubject == "") return true;
+
             bool HasSubject = false;
-            foreach (string Subject in FoundStudent.Subjects)
+            foreach (string Subject in Subjects)
             {
                 if (Subject == SelectedSubject)
                 {
@@ -225,51 +408,35 @@ namespace NFC_Student_ID_Reader
                 }
             }
 
-            if (!HasSubject)
-            {
-                Console.WriteLine("Denied! Student Not Enrolled in This Subject.");
-                Thread.Sleep(1000);
-                return;
-            }
-
-            DateTime CurrentTime = DateTime.Now;
-
-            if (HasRecentlyScanned(FoundStudent.UID, SelectedSubject, CurrentTime))
-            {
-                Console.WriteLine("Cannot Scan Again!");
-            }
-            else
-            {
-                string NewRecord = $"{FoundStudent.UID}\t{FoundStudent.Name}\t{FoundStudent.StudentNumber}\t{CurrentTime}\t{SelectedSubject}\n";
-                File.AppendAllText(AttendancePath, NewRecord);
-                Console.WriteLine("Student Recorded!");
-            }
-
-            Thread.Sleep(1000);
+            return HasSubject;
         }
+    }
+    public class Attendance
+    {
+        private string attendanceID;
+        private DateTime timestamp;
+        private string status;
 
-        private Student FindStudentByUID(string IdCard)
+        private Student StudentInfo;
+        private string SelectedSubject;
+
+        public static string AttendancePath = "Attendance.txt";
+
+        public Attendance(Student student, string subject, DateTime currentTime, string status)
         {
-            foreach (string StudentLine in File.ReadAllLines(DatabasePath))
-            {
-                string[] Parts = StudentLine.Split('\t');
-
-                if (IdCard == Parts[0])
-                {
-                    return new Student
-                    {
-                        UID = Parts[0],
-                        StudentNumber = Parts[1],
-                        Name = Parts[2],
-                        Subjects = Parts.Skip(3).ToList()
-                    };
-                }
-            }
-
-            return null;
+            this.StudentInfo = student;
+            this.SelectedSubject = subject;
+            this.timestamp = currentTime;
+            this.status = status;
         }
 
-        private bool HasRecentlyScanned(string StudentUID, string SelectedSubject, DateTime CurrentTime)
+        public void LogAttendanceTime()
+        {
+            string NewRecord = $"{StudentInfo.UID}\t{StudentInfo.Name}\t{StudentInfo.StudentNumber}\t{timestamp}\t{SelectedSubject}\n";
+            File.AppendAllText(AttendancePath, NewRecord);
+        }
+
+        public static bool HasRecentlyScanned(string StudentUID, string SelectedSubject, DateTime CurrentTime)
         {
             foreach (string RecordLine in File.ReadAllLines(AttendancePath))
             {
@@ -292,23 +459,30 @@ namespace NFC_Student_ID_Reader
             return false;
         }
     }
-    public class AttendanceViewer
+
+    // ==================== VIOLATION STUBS ====================
+
+    public class ViolationRecord
     {
-        private string AttendancePath = "Attendance.txt";
+        private string recordID;
+        private string notes;
+        private DateTime dateRecorded;
 
-        public void ViewClassAttendance(User Prof)
+        public void AddNotes(string notes)
         {
-            Console.Clear();
-            int Count = 1;
+            this.notes = notes;
+        }
+    }
+    public class Violation
+    {
+        private string categoryID;
+        private string categoryName;
+        private bool isMajor;
 
-            foreach (string AttendanceLine in File.ReadAllLines(AttendancePath))
-            {
-                string[] Parts = AttendanceLine.Split('\t');
-                Console.WriteLine($"[{Count}] {Parts[4]} {Parts[2]} {Parts[1]} {Parts[3]}");
-                Count++;
-            }
-
-            Console.ReadKey();
+        public void UpdateCategory(string name, bool isMajor)
+        {
+            this.categoryName = name;
+            this.isMajor = isMajor;
         }
     }
 }

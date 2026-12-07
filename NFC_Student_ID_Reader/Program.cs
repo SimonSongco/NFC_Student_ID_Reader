@@ -11,22 +11,48 @@ namespace NFC_Student_ID_Reader
     {
         static void Main(string[] args)
         {
+            NFCReader Reader = new NFCReader("READER-01");
+            if (!Reader.Initialized())
+            {
+                Console.WriteLine("NFC Reader Failed to Initialize!");
+                Console.ReadKey();
+                return;
+            }
+
             while (true)
             {
                 Console.Clear();
-                Console.WriteLine("Username: ");
-                string InputUsername = Console.ReadLine();
+                Console.WriteLine("=== NFC Student ID System ===");
+                Console.WriteLine("[1] Log In");
+                Console.WriteLine("[2] Exit");
+                ConsoleKeyInfo StartChoice = Console.ReadKey();
 
-                Console.WriteLine("Password: ");
-                string InputPassword = Console.ReadLine();
-
-                User CurrentUser = User.Authenticate(InputUsername, InputPassword);
-
-                if (CurrentUser == null)
+                if (StartChoice.Key == ConsoleKey.D2)
                 {
-                    Console.WriteLine("Invalid Username or Password!");
-                    Console.ReadKey();
+                    break;
+                }
+                if (StartChoice.Key != ConsoleKey.D1)
+                {
                     continue;
+                }
+
+                User CurrentUser = null;
+                while (CurrentUser == null)
+                {
+                    Console.Clear();
+                    Console.WriteLine("Username: ");
+                    string InputUsername = Console.ReadLine();
+
+                    Console.WriteLine("Password: ");
+                    string InputPassword = Console.ReadLine();
+
+                    CurrentUser = User.Authenticate(InputUsername, InputPassword);
+
+                    if (CurrentUser == null)
+                    {
+                        Console.WriteLine("Invalid Username or Password!");
+                        Console.ReadKey();
+                    }
                 }
 
                 switch (CurrentUser.Role)
@@ -35,13 +61,14 @@ namespace NFC_Student_ID_Reader
                         ShowProfessorMenu((Professor)CurrentUser);
                         break;
                     case "Guard":
+                        ShowGuardMenu((Guard)CurrentUser);
                         break;
                     case "Admin":
+                        ShowAdminMenu((Admin)CurrentUser);
                         break;
                 }
             }
         }
-
         static void ShowProfessorMenu(Professor Prof)
         {
             bool ProfMenu = true;
@@ -51,9 +78,10 @@ namespace NFC_Student_ID_Reader
                 Console.Clear();
                 Console.WriteLine("[1] Start Attendance");
                 Console.WriteLine("[2] View Class Attendance");
-                Console.WriteLine("[3] Record Student Violation");
-                Console.WriteLine("[4] View Student Violation");
-                Console.WriteLine("[5] Logout");
+                Console.WriteLine("[3] View Student Attendance History");
+                Console.WriteLine("[4] Record Student Violation");
+                Console.WriteLine("[5] View Student Violation Record");
+                Console.WriteLine("[6] Logout");
                 ConsoleKeyInfo ProfChoice = Console.ReadKey();
 
                 switch (ProfChoice.Key)
@@ -73,14 +101,87 @@ namespace NFC_Student_ID_Reader
                         }
                         break;
                     case ConsoleKey.D3:
-                        Prof.RecordStudentViolation("", "");
+                        Prof.ViewStudentAttendanceHistory();
                         break;
                     case ConsoleKey.D4:
-                        Prof.ViewStudentViolation();
+                        Prof.RecordStudentViolation("", "");
                         break;
                     case ConsoleKey.D5:
+                        Prof.ViewStudentViolation("");
+                        break;
+                    case ConsoleKey.D6:
                         Prof.Logout();
                         ProfMenu = false;
+                        break;
+                }
+            }
+        }
+        static void ShowGuardMenu(Guard guard)
+        {
+            bool GuardMenu = true;
+
+            while (GuardMenu)
+            {
+                Console.Clear();
+                Console.WriteLine("[1] Record Student Violation");
+                Console.WriteLine("[2] View Student Violation Record");
+                Console.WriteLine("[3] View Violation List");
+                Console.WriteLine("[4] Logout");
+                ConsoleKeyInfo GuardChoice = Console.ReadKey();
+
+                switch (GuardChoice.Key)
+                {
+                    case ConsoleKey.D1:
+                        guard.RecordStudentViolation("", "");
+                        break;
+                    case ConsoleKey.D2:
+                        guard.ViewViolationRecords();
+                        break;
+                    case ConsoleKey.D3:
+                        guard.ViewViolationList();
+                        break;
+                    case ConsoleKey.D4:
+                        guard.Logout();
+                        GuardMenu = false;
+                        break;
+                }
+            }
+        }
+        static void ShowAdminMenu(Admin admin)
+        {
+            bool AdminMenu = true;
+
+            while (AdminMenu)
+            {
+                Console.Clear();
+                Console.WriteLine("[1] View All Violations");
+                Console.WriteLine("[2] Search Student Records");
+                Console.WriteLine("[3] Manage Violation Categories");
+                Console.WriteLine("[4] Manage Violation Records");
+                Console.WriteLine("[5] Generate Violation Reports");
+                Console.WriteLine("[6] Logout");
+                ConsoleKeyInfo AdminChoice = Console.ReadKey();
+
+                switch (AdminChoice.Key)
+                {
+                    case ConsoleKey.D1:
+                        admin.ViewViolationRecords();
+                        break;
+                    case ConsoleKey.D2:
+                        admin.SearchStudentRecords();
+                        break;
+                    case ConsoleKey.D3:
+                        admin.ManageViolationCategories();
+                        break;
+                    case ConsoleKey.D4:
+                        admin.ManageViolationRecords();
+                        break;
+                    case ConsoleKey.D5:
+                        admin.GenerateViolationReport();
+                        break;
+                    case ConsoleKey.D6:
+                        admin.Logout();
+                        AdminMenu = false;
                         break;
                 }
             }
@@ -92,8 +193,17 @@ namespace NFC_Student_ID_Reader
     public class NFCReader
     {
         private string readerID;
-        private bool isInitialized = true;
+        private bool isInitialized;
 
+        public NFCReader(string readerID = "READER-01")
+        {
+            this.readerID = readerID;
+            this.isInitialized = true;
+        }
+        public bool Initialized()
+        {
+            return isInitialized;
+        }
         public string ReadStudentID()
         {
             Console.Write("Tap ID Card: ");
@@ -117,6 +227,8 @@ namespace NFC_Student_ID_Reader
 
         public static User Authenticate(string InputUsername, string InputPassword)
         {
+            if (!File.Exists(LoginPath)) return null;
+
             foreach (string Line in File.ReadAllLines(LoginPath))
             {
                 string[] Parts = Line.Split('\t');
@@ -155,6 +267,8 @@ namespace NFC_Student_ID_Reader
         }
         public bool Login(string InputUsername, string InputPassword)
         {
+            if (!File.Exists(LoginPath)) return false;
+
             foreach (string Line in File.ReadAllLines(LoginPath))
             {
                 string[] Parts = Line.Split('\t');
@@ -176,7 +290,7 @@ namespace NFC_Student_ID_Reader
             password = null;
             role = null;
         }
-    } 
+    }
     public class Professor : User
     {
         private string professorID;
@@ -202,7 +316,7 @@ namespace NFC_Student_ID_Reader
             while (true)
             {
                 Console.Clear();
-                Console.WriteLine("Select a Subject for Attendance");
+                Console.WriteLine("Select a Subject");
                 for (int i = 0; i < ProfSubjects.Count; i++)
                 {
                     Console.WriteLine($"[{i + 1}] {ProfSubjects[i]}");
@@ -285,7 +399,7 @@ namespace NFC_Student_ID_Reader
             }
             else
             {
-                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, "Present");
+                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, "Present", username);
                 Record.LogAttendanceTime();
                 Console.WriteLine("Student Recorded!");
             }
@@ -320,6 +434,26 @@ namespace NFC_Student_ID_Reader
 
             Console.ReadKey();
             return new List<Attendance>();
+        }
+        public void ViewStudentAttendanceHistory()
+        {
+            NFCReader Reader = new NFCReader();
+
+            Console.Clear();
+            Console.WriteLine("=== View Student Attendance History ===");
+            string IdCard = Reader.ReadStudentID();
+            if (IdCard == "") return;
+
+            Student FoundStudent = Student.FindStudentByUID(IdCard);
+            if (FoundStudent == null)
+            {
+                Console.Clear();
+                Console.WriteLine("Student Not Found In Database");
+                Console.ReadKey();
+                return;
+            }
+
+            Attendance.DisplayStudentAttendance(FoundStudent);
         }
         public ViolationRecord RecordStudentViolation(string studentID, string notes)
         {
@@ -370,10 +504,35 @@ namespace NFC_Student_ID_Reader
             Thread.Sleep(1000);
             return Record;
         }
-
-        public void ViewStudentViolation()
+        public void ViewStudentViolation(string studentID)
         {
-            ViolationRecord.DisplayAllViolations();
+            NFCReader Reader = new NFCReader();
+
+            Console.Clear();
+            Console.WriteLine("=== View Student Violation Record ===");
+
+            Student FoundStudent = null;
+            if (studentID == "")
+            {
+                string IdCard = Reader.ReadStudentID();
+                if (IdCard == "") return;
+
+                FoundStudent = Student.FindStudentByUID(IdCard);
+            }
+            else
+            {
+                FoundStudent = Student.FindStudentByStudentNumber(studentID);
+            }
+
+            if (FoundStudent == null)
+            {
+                Console.Clear();
+                Console.WriteLine("Student Not Found In Database");
+                Console.ReadKey();
+                return;
+            }
+
+            ViolationRecord.DisplayStudentViolations(FoundStudent.StudentNumber);
         }
     }
     public class Guard : User
@@ -432,8 +591,56 @@ namespace NFC_Student_ID_Reader
         }
         public List<ViolationRecord> ViewViolationRecords()
         {
-            ViolationRecord.DisplayAllViolations();
+            NFCReader Reader = new NFCReader();
+
+            Console.Clear();
+            Console.WriteLine("=== View Student Violation Record ===");
+            string IdCard = Reader.ReadStudentID();
+            if (IdCard == "") return new List<ViolationRecord>();
+
+            Student FoundStudent = Student.FindStudentByUID(IdCard);
+            if (FoundStudent == null)
+            {
+                Console.Clear();
+                Console.WriteLine("Student Not Found In Database");
+                Console.ReadKey();
+                return new List<ViolationRecord>();
+            }
+
+            ViolationRecord.DisplayStudentViolations(FoundStudent.StudentNumber);
             return new List<ViolationRecord>();
+        }
+        public void ViewViolationList()
+        {
+            Console.Clear();
+            Console.WriteLine("=== Violation Categories ===");
+            Console.WriteLine("[1] Minor Violations");
+            Console.WriteLine("[2] Major Violations");
+            Console.WriteLine("[3] All Violations");
+            ConsoleKeyInfo Choice = Console.ReadKey();
+
+            List<Violation> Categories = Violation.LoadCategories();
+            Console.Clear();
+            Console.WriteLine("=== Violation List ===\n");
+
+            foreach (Violation Cat in Categories)
+            {
+                if (Choice.Key == ConsoleKey.D1 && !Cat.IsMajor)
+                {
+                    Console.WriteLine($"[{Cat.CategoryID}] {Cat.CategoryName} (Minor)");
+                }
+                else if (Choice.Key == ConsoleKey.D2 && Cat.IsMajor)
+                {
+                    Console.WriteLine($"[{Cat.CategoryID}] {Cat.CategoryName} (Major)");
+                }
+                else if (Choice.Key == ConsoleKey.D3)
+                {
+                    string Severity = Cat.IsMajor ? "Major" : "Minor";
+                    Console.WriteLine($"[{Cat.CategoryID}] {Cat.CategoryName} ({Severity})");
+                }
+            }
+
+            Console.ReadKey();
         }
     }
     public class Admin : User
@@ -447,26 +654,207 @@ namespace NFC_Student_ID_Reader
         }
         public Student SearchStudentRecords()
         {
-            return null;
+            Console.Clear();
+            Console.WriteLine("=== Search Student Records ===");
+            Console.Write("Enter Student ID: ");
+            string StudentID = Console.ReadLine();
+
+            if (StudentID == "") return null;
+
+            Student FoundStudent = Student.FindStudentByStudentNumber(StudentID);
+            if (FoundStudent == null)
+            {
+                Console.WriteLine("Student Not Found In Database");
+                Console.ReadKey();
+                return null;
+            }
+
+            Console.Clear();
+            Console.WriteLine($"Student Number: {FoundStudent.StudentNumber}");
+            Console.WriteLine($"Full Name: {FoundStudent.Name}");
+            Console.WriteLine($"NFC UID: {FoundStudent.UID}");
+            Console.WriteLine($"Subjects: {string.Join(", ", FoundStudent.Subjects)}\n");
+
+            Console.WriteLine("--- Attendance History ---");
+            if (File.Exists(Attendance.AttendancePath))
+            {
+                foreach (string Line in File.ReadAllLines(Attendance.AttendancePath))
+                {
+                    string[] Parts = Line.Split('\t');
+                    if (Parts[2] == FoundStudent.StudentNumber)
+                    {
+                        Console.WriteLine($"{Parts[4]} | {Parts[3]}");
+                    }
+                }
+            }
+
+            Console.WriteLine("\n--- Violation History ---");
+            if (File.Exists(ViolationRecord.ViolationsPath))
+            {
+                foreach (string Line in File.ReadAllLines(ViolationRecord.ViolationsPath))
+                {
+                    string[] Parts = Line.Split('\t');
+                    if (Parts[1] == FoundStudent.StudentNumber)
+                    {
+                        Console.WriteLine($"[{Parts[0]}] {Parts[3]} ({Parts[4]}) | Notes: {Parts[5]} | {Parts[6]}");
+                    }
+                }
+            }
+
+            Console.ReadKey();
+            return FoundStudent;
         }
         public void ManageViolationCategories()
         {
+            Console.Clear();
+            Console.WriteLine("=== Manage Violation Categories ===");
+            Console.WriteLine("Is it a Major Category?");
+            Console.WriteLine("[1] Yes (Major)");
+            Console.WriteLine("[2] No (Minor)");
+            ConsoleKeyInfo TypeChoice = Console.ReadKey();
+
+            bool IsMajorCategory;
+            if (TypeChoice.Key == ConsoleKey.D1)
+            {
+                IsMajorCategory = true;
+            }
+            else if (TypeChoice.Key == ConsoleKey.D2)
+            {
+                IsMajorCategory = false;
+            }
+            else
+            {
+                return;
+            }
+
+            List<Violation> Categories = Violation.LoadCategories();
+
+            Console.Clear();
+            Console.WriteLine(IsMajorCategory ? "=== Manage Major Violation Category ===" : "=== Manage Minor Violation Category ===");
+            for (int i = 0; i < Categories.Count; i++)
+            {
+                if (Categories[i].IsMajor == IsMajorCategory)
+                {
+                    Console.WriteLine($"[{Categories[i].CategoryID}] {Categories[i].CategoryName}");
+                }
+            }
+
+            Console.WriteLine("\n[1] Add Category");
+            Console.WriteLine("[2] Update Category");
+            ConsoleKeyInfo ActionChoice = Console.ReadKey();
+
+            if (ActionChoice.Key == ConsoleKey.D1)
+            {
+                Console.Write("\nNew Category Name: ");
+                string NewName = Console.ReadLine();
+                if (NewName != "")
+                {
+                    string NewID = (Categories.Count + 1).ToString();
+                    Categories.Add(new Violation(NewID, NewName, IsMajorCategory));
+                    Violation.SaveCategories(Categories);
+                    Console.WriteLine("Category Added!");
+                    Thread.Sleep(1000);
+                }
+            }
+            else if (ActionChoice.Key == ConsoleKey.D2)
+            {
+                Console.Write("\nEnter Category ID to Update: ");
+                string TargetID = Console.ReadLine();
+
+                for (int i = 0; i < Categories.Count; i++)
+                {
+                    if (Categories[i].CategoryID == TargetID && Categories[i].IsMajor == IsMajorCategory)
+                    {
+                        Console.Write("Updated Category Name: ");
+                        string UpdatedName = Console.ReadLine();
+                        if (UpdatedName != "")
+                        {
+                            Categories[i].UpdateCategory(UpdatedName, IsMajorCategory);
+                            Violation.SaveCategories(Categories);
+                            Console.WriteLine("Category Updated!");
+                            Thread.Sleep(1000);
+                        }
+                        break;
+                    }
+                }
+            }
         }
         public void ManageViolationRecords()
         {
+            if (!File.Exists(ViolationRecord.ViolationsPath))
+            {
+                Console.Clear();
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            List<string> Lines = File.ReadAllLines(ViolationRecord.ViolationsPath).ToList();
+            if (Lines.Count == 0)
+            {
+                Console.Clear();
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            Console.Clear();
+            Console.WriteLine("=== Manage Violation Records ===\n");
+            foreach (string Line in Lines)
+            {
+                string[] Parts = Line.Split('\t');
+                Console.WriteLine($"[{Parts[0]}] {Parts[1]} - {Parts[2]} | {Parts[3]} ({Parts[4]}) | Notes: {Parts[5]}");
+            }
+
+            Console.Write("\nEnter Record ID to Manage (or Enter to cancel): ");
+            string TargetID = Console.ReadLine();
+            if (TargetID == "") return;
+
+            for (int i = 0; i < Lines.Count; i++)
+            {
+                string[] Parts = Lines[i].Split('\t');
+                if (Parts[0] == TargetID)
+                {
+                    Console.WriteLine("[1] Edit Notes");
+                    Console.WriteLine("[2] Delete Record");
+                    ConsoleKeyInfo Choice = Console.ReadKey();
+
+                    if (Choice.Key == ConsoleKey.D1)
+                    {
+                        Console.Write("\nNew Notes: ");
+                        Parts[5] = Console.ReadLine();
+                        Lines[i] = string.Join("\t", Parts);
+                        File.WriteAllLines(ViolationRecord.ViolationsPath, Lines);
+                        Console.WriteLine("Record Updated!");
+                        Thread.Sleep(1000);
+                    }
+                    else if (Choice.Key == ConsoleKey.D2)
+                    {
+                        Lines.RemoveAt(i);
+                        File.WriteAllLines(ViolationRecord.ViolationsPath, Lines);
+                        Console.WriteLine("\nRecord Deleted!");
+                        Thread.Sleep(1000);
+                    }
+                    break;
+                }
+            }
         }
-        public void GenerateViolationReport()
+        public Report GenerateViolationReport()
         {
+            Report ViolationReport = new Report();
+            ViolationReport.Generate();
+            return ViolationReport;
         }
     }
 
-    // ==================== STUDENT & ATTENDANCE ====================
+    // ==================== STUDENT, ATTENDANCE & REPORT ====================
 
     public class Student
     {
         private string studentID;
         private int nfcCardUID;
         private string fullName;
+        private string section;
         private bool isRegistered;
 
         private static string DatabasePath = "StudentDatabase.txt";
@@ -474,10 +862,13 @@ namespace NFC_Student_ID_Reader
         public string UID { get; set; }
         public string StudentNumber { get { return studentID; } }
         public string Name { get { return fullName; } }
+        public string Section { get { return section; } }
         public List<string> Subjects { get; set; } = new List<string>();
 
         public static Student FindStudentByUID(string IdCard)
         {
+            if (!File.Exists(DatabasePath)) return null;
+
             foreach (string StudentLine in File.ReadAllLines(DatabasePath))
             {
                 string[] Parts = StudentLine.Split('\t');
@@ -489,8 +880,9 @@ namespace NFC_Student_ID_Reader
                         UID = Parts[0],
                         studentID = Parts[1],
                         fullName = Parts[2],
+                        section = Parts[3],
                         isRegistered = true,
-                        Subjects = Parts.Skip(3).ToList()
+                        Subjects = Parts.Skip(4).ToList()
                     };
 
                     int ParsedUID;
@@ -507,6 +899,8 @@ namespace NFC_Student_ID_Reader
         }
         public static Student FindStudentByStudentNumber(string StudentNum)
         {
+            if (!File.Exists(DatabasePath)) return null;
+
             foreach (string StudentLine in File.ReadAllLines(DatabasePath))
             {
                 string[] Parts = StudentLine.Split('\t');
@@ -518,8 +912,9 @@ namespace NFC_Student_ID_Reader
                         UID = Parts[0],
                         studentID = Parts[1],
                         fullName = Parts[2],
+                        section = Parts[3],
                         isRegistered = true,
-                        Subjects = Parts.Skip(3).ToList()
+                        Subjects = Parts.Skip(4).ToList()
                     };
 
                     int ParsedUID;
@@ -534,15 +929,24 @@ namespace NFC_Student_ID_Reader
 
             return null;
         }
-        public bool ValidatedStudent(string SelectedSubject = "")
+        public bool ValidatedStudent(string SelectedClass = "")
         {
             if (!isRegistered) return false;
-            if (SelectedSubject == "") return true;
+            if (SelectedClass == "") return true;
+
+            string[] ClassParts = SelectedClass.Split('-');
+            string RequiredSubject = ClassParts[0].Trim();
+            string RequiredSection = ClassParts.Length > 1 ? ClassParts[1].Trim() : "";
+
+            if (RequiredSection != "" && section != RequiredSection)
+            {
+                return false;
+            }
 
             bool HasSubject = false;
             foreach (string Subject in Subjects)
             {
-                if (Subject == SelectedSubject)
+                if (Subject == RequiredSubject)
                 {
                     HasSubject = true;
                     break;
@@ -560,19 +964,22 @@ namespace NFC_Student_ID_Reader
 
         private Student StudentInfo;
         private string SelectedSubject;
+        private string ProfessorUsername;
 
         public static string AttendancePath = "Attendance.txt";
 
-        public Attendance(Student student, string subject, DateTime currentTime, string status)
+        public Attendance(Student student, string subject, DateTime currentTime, string status, string professorUsername = "")
         {
+            this.attendanceID = Guid.NewGuid().ToString();
             this.StudentInfo = student;
             this.SelectedSubject = subject;
             this.timestamp = currentTime;
             this.status = status;
+            this.ProfessorUsername = professorUsername;
         }
         public void LogAttendanceTime()
         {
-            string NewRecord = $"{StudentInfo.UID}\t{StudentInfo.Name}\t{StudentInfo.StudentNumber}\t{timestamp}\t{SelectedSubject}\n";
+            string NewRecord = $"{StudentInfo.UID}\t{StudentInfo.Name}\t{StudentInfo.StudentNumber}\t{timestamp}\t{SelectedSubject}\t{status}\t{ProfessorUsername}\n";
             File.AppendAllText(AttendancePath, NewRecord);
         }
         public static bool HasRecentlyScanned(string StudentUID, string SelectedSubject, DateTime CurrentTime)
@@ -598,6 +1005,71 @@ namespace NFC_Student_ID_Reader
             }
 
             return false;
+        }
+        public static void DisplayStudentAttendance(Student FoundStudent)
+        {
+            Console.Clear();
+            Console.WriteLine($"=== Attendance History: {FoundStudent.Name} ({FoundStudent.StudentNumber}) ===\n");
+            int Count = 1;
+
+            if (File.Exists(AttendancePath))
+            {
+                foreach (string Line in File.ReadAllLines(AttendancePath))
+                {
+                    string[] Parts = Line.Split('\t');
+                    if (Parts[0] == FoundStudent.UID)
+                    {
+                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[3]}");
+                        Count++;
+                    }
+                }
+            }
+
+            if (Count == 1)
+            {
+                Console.WriteLine("No attendance records found for this student.");
+            }
+
+            Console.ReadKey();
+        }
+    }
+    public class Report
+    {
+        public static string ReportPath = "ViolationReport.txt";
+
+        public void Generate()
+        {
+            Console.Clear();
+            Console.WriteLine("=== Violation Summary Report ===\n");
+
+            if (!File.Exists(ViolationRecord.ViolationsPath))
+            {
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            string[] Lines = File.ReadAllLines(ViolationRecord.ViolationsPath);
+            int MinorCount = 0;
+            int MajorCount = 0;
+
+            foreach (string Line in Lines)
+            {
+                string[] Parts = Line.Split('\t');
+                if (Parts[4] == "Major") MajorCount++;
+                else MinorCount++;
+            }
+
+            string ReportText =
+                $"Generated On: {DateTime.Now}\n" +
+                $"Total Violations: {Lines.Length}\n" +
+                $"Minor Violations: {MinorCount}\n" +
+                $"Major Violations: {MajorCount}\n";
+
+            Console.WriteLine(ReportText);
+            File.WriteAllText(ReportPath, ReportText);
+            Console.WriteLine($"Saved to {ReportPath}");
+            Console.ReadKey();
         }
     }
 
@@ -640,10 +1112,42 @@ namespace NFC_Student_ID_Reader
             string[] Lines = File.ReadAllLines(ViolationsPath);
             return (Lines.Length + 1).ToString();
         }
+        public static void DisplayStudentViolations(string StudentNum)
+        {
+            Console.Clear();
+            Console.WriteLine($"=== Violations for Student {StudentNum} ===\n");
+
+            if (!File.Exists(ViolationsPath))
+            {
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            string[] Lines = File.ReadAllLines(ViolationsPath);
+            int Count = 0;
+
+            foreach (string Line in Lines)
+            {
+                string[] Parts = Line.Split('\t');
+                if (Parts[1] == StudentNum)
+                {
+                    Console.WriteLine($"[{Parts[0]}] {Parts[1]} - {Parts[2]} | {Parts[3]} ({Parts[4]}) | Notes: {Parts[5]} | {Parts[6]} (By: {Parts[7]})");
+                    Count++;
+                }
+            }
+
+            if (Count == 0)
+            {
+                Console.WriteLine("No violation records found for this student.");
+            }
+
+            Console.ReadKey();
+        }
         public static void DisplayAllViolations()
         {
             Console.Clear();
-            Console.WriteLine("=== Student Violations ===\n");
+            Console.WriteLine("=== All Student Violations ===\n");
 
             if (!File.Exists(ViolationsPath))
             {
@@ -694,17 +1198,9 @@ namespace NFC_Student_ID_Reader
         }
         public static List<Violation> LoadCategories()
         {
-            if (!File.Exists(CategoriesPath))
-            {
-                string DefaultCategories =
-                    "1\tNo ID\tfalse\n" +
-                    "2\tImproper Uniform\tfalse\n" +
-                    "3\tCheating\ttrue\n" +
-                    "4\tVandalism\ttrue\n";
-                File.WriteAllText(CategoriesPath, DefaultCategories);
-            }
-
             List<Violation> Categories = new List<Violation>();
+
+            if (!File.Exists(CategoriesPath)) return Categories;
 
             foreach (string Line in File.ReadAllLines(CategoriesPath))
             {
@@ -718,6 +1214,14 @@ namespace NFC_Student_ID_Reader
         public static Violation SelectViolation()
         {
             List<Violation> Categories = LoadCategories();
+
+            if (Categories.Count == 0)
+            {
+                Console.Clear();
+                Console.WriteLine("No Violation Categories Found.");
+                Console.ReadKey();
+                return null;
+            }
 
             while (true)
             {
@@ -757,6 +1261,16 @@ namespace NFC_Student_ID_Reader
                     Thread.Sleep(1000);
                 }
             }
+        }
+        public static void SaveCategories(List<Violation> Categories)
+        {
+            List<string> Lines = new List<string>();
+            foreach (Violation Cat in Categories)
+            {
+                string MajorText = Cat.IsMajor ? "true" : "false";
+                Lines.Add($"{Cat.CategoryID}\t{Cat.CategoryName}\t{MajorText}");
+            }
+            File.WriteAllLines(CategoriesPath, Lines);
         }
     }
 }

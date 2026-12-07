@@ -11,7 +11,7 @@ namespace NFC_Student_ID_Reader
     {
         static void Main(string[] args)
         {
-            NFCReader Reader = new NFCReader("READER-01");
+            NFCReader Reader = new NFCReader();
             if (!Reader.Initialized())
             {
                 Console.WriteLine("NFC Reader Failed to Initialize!");
@@ -23,7 +23,7 @@ namespace NFC_Student_ID_Reader
             {
                 Console.Clear();
                 Console.WriteLine("=== NFC Student ID System ===");
-                Console.WriteLine("[1] Log In");
+                Console.WriteLine("[1] Login");
                 Console.WriteLine("[2] Exit");
                 ConsoleKeyInfo StartChoice = Console.ReadKey();
 
@@ -50,7 +50,7 @@ namespace NFC_Student_ID_Reader
 
                     if (CurrentUser == null)
                     {
-                        Console.WriteLine("Invalid Username or Password!");
+                        Console.WriteLine("Invalid Username or Password! Press Any Key To Continue.");
                         Console.ReadKey();
                     }
                 }
@@ -215,20 +215,14 @@ namespace NFC_Student_ID_Reader
 
     public abstract class User
     {
-        protected string username;
-        protected string password;
-        protected string role;
-
         protected static string LoginPath = "LoginInfo.txt";
 
-        public string Username { get { return username; } }
-        public string Password { get { return password; } }
-        public string Role { get { return role; } }
+        public string Username { get; protected set; }
+        public string Password { get; protected set; }
+        public string Role { get; protected set; }
 
         public static User Authenticate(string InputUsername, string InputPassword)
         {
-            if (!File.Exists(LoginPath)) return null;
-
             foreach (string Line in File.ReadAllLines(LoginPath))
             {
                 string[] Parts = Line.Split('\t');
@@ -254,9 +248,9 @@ namespace NFC_Student_ID_Reader
 
                     if (LoggedInUser != null)
                     {
-                        LoggedInUser.username = Parts[0];
-                        LoggedInUser.password = Parts[1];
-                        LoggedInUser.role = Parts[2];
+                        LoggedInUser.Username = Parts[0];
+                        LoggedInUser.Password = Parts[1];
+                        LoggedInUser.Role = Parts[2];
                     }
 
                     return LoggedInUser;
@@ -275,9 +269,9 @@ namespace NFC_Student_ID_Reader
 
                 if (InputUsername == Parts[0] && InputPassword == Parts[1])
                 {
-                    username = Parts[0];
-                    password = Parts[1];
-                    role = Parts[2];
+                    Username = Parts[0];
+                    Password = Parts[1];
+                    Role = Parts[2];
                     return true;
                 }
             }
@@ -286,9 +280,9 @@ namespace NFC_Student_ID_Reader
         }
         public void Logout()
         {
-            username = null;
-            password = null;
-            role = null;
+            Username = null;
+            Password = null;
+            Role = null;
         }
     }
     public class Professor : User
@@ -404,7 +398,7 @@ namespace NFC_Student_ID_Reader
             }
             else
             {
-                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, ActionType, username);
+                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, ActionType, Username);
                 Record.LogAttendanceTime();
                 Console.WriteLine($"Student {ActionType} Recorded!");
             }
@@ -502,7 +496,7 @@ namespace NFC_Student_ID_Reader
                 notes = Console.ReadLine();
             }
 
-            ViolationRecord Record = new ViolationRecord(FoundStudent, SelectedViolation, DateTime.Now, username);
+            ViolationRecord Record = new ViolationRecord(FoundStudent, SelectedViolation, DateTime.Now, Username);
             Record.AddNotes(notes);
             Record.LogViolation();
 
@@ -587,7 +581,7 @@ namespace NFC_Student_ID_Reader
                 notes = Console.ReadLine();
             }
 
-            ViolationRecord Record = new ViolationRecord(FoundStudent, SelectedViolation, DateTime.Now, username);
+            ViolationRecord Record = new ViolationRecord(FoundStudent, SelectedViolation, DateTime.Now, Username);
             Record.AddNotes(notes);
             Record.LogViolation();
 
@@ -858,19 +852,16 @@ namespace NFC_Student_ID_Reader
 
     public class Student
     {
-        private string studentID;
         private int nfcCardUID;
-        private string fullName;
-        private string section;
         private bool isRegistered;
 
         private static string DatabasePath = "StudentDatabase.txt";
 
-        public string UID { get; set; }
-        public string StudentNumber { get { return studentID; } }
-        public string Name { get { return fullName; } }
-        public string Section { get { return section; } }
-        public List<string> Subjects { get; set; } = new List<string>();
+        public string UID { get; private set; }
+        public string StudentNumber { get; private set; }
+        public string Name { get; private set; }
+        public string Section { get; private set; }
+        public List<string> Subjects { get; private set; } = new List<string>();
 
         public static Student FindStudentByUID(string IdCard)
         {
@@ -885,9 +876,9 @@ namespace NFC_Student_ID_Reader
                     Student Found = new Student
                     {
                         UID = Parts[0],
-                        studentID = Parts[1],
-                        fullName = Parts[2],
-                        section = Parts[3],
+                        StudentNumber = Parts[1],
+                        Name = Parts[2],
+                        Section = Parts[3],
                         isRegistered = true,
                         Subjects = Parts.Skip(4).ToList()
                     };
@@ -917,9 +908,9 @@ namespace NFC_Student_ID_Reader
                     Student Found = new Student
                     {
                         UID = Parts[0],
-                        studentID = Parts[1],
-                        fullName = Parts[2],
-                        section = Parts[3],
+                        StudentNumber = Parts[1],
+                        Name = Parts[2],
+                        Section = Parts[3],
                         isRegistered = true,
                         Subjects = Parts.Skip(4).ToList()
                     };
@@ -945,7 +936,7 @@ namespace NFC_Student_ID_Reader
             string RequiredSubject = ClassParts[0].Trim();
             string RequiredSection = ClassParts.Length > 1 ? ClassParts[1].Trim() : "";
 
-            if (RequiredSection != "" && section != RequiredSection)
+            if (RequiredSection != "" && Section != RequiredSection)
             {
                 return false;
             }
@@ -1202,26 +1193,22 @@ namespace NFC_Student_ID_Reader
     }
     public class Violation
     {
-        private string categoryID;
-        private string categoryName;
-        private bool isMajor;
-
         public static string CategoriesPath = "ViolationCategories.txt";
 
-        public string CategoryID { get { return categoryID; } }
-        public string CategoryName { get { return categoryName; } }
-        public bool IsMajor { get { return isMajor; } }
+        public string CategoryID { get; private set; }
+        public string CategoryName { get; private set; }
+        public bool IsMajor { get; private set; }
 
         public Violation(string id, string name, bool isMajor)
         {
-            this.categoryID = id;
-            this.categoryName = name;
-            this.isMajor = isMajor;
+            this.CategoryID = id;
+            this.CategoryName = name;
+            this.IsMajor = isMajor;
         }
         public void UpdateCategory(string name, bool isMajor)
         {
-            this.categoryName = name;
-            this.isMajor = isMajor;
+            this.CategoryName = name;
+            this.IsMajor = isMajor;
         }
         public static List<Violation> LoadCategories()
         {

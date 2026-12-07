@@ -392,16 +392,21 @@ namespace NFC_Student_ID_Reader
 
             DateTime CurrentTime = DateTime.Now;
             Attendance Record = null;
+            string ActionType = Attendance.GetAttendanceAction(FoundStudent.UID, SelectedSubject, CurrentTime);
 
-            if (Attendance.HasRecentlyScanned(FoundStudent.UID, SelectedSubject, CurrentTime))
+            if (ActionType == "Already Timed Out")
+            {
+                Console.WriteLine("Student Already Timed Out Today!");
+            }
+            else if (ActionType == "Cooldown")
             {
                 Console.WriteLine("Cannot Scan Again!");
             }
             else
             {
-                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, "Present", username);
+                Record = new Attendance(FoundStudent, SelectedSubject, CurrentTime, ActionType, username);
                 Record.LogAttendanceTime();
-                Console.WriteLine("Student Recorded!");
+                Console.WriteLine($"Student {ActionType} Recorded!");
             }
 
             Thread.Sleep(1000);
@@ -421,7 +426,8 @@ namespace NFC_Student_ID_Reader
 
                     if (Parts[4] == classID)
                     {
-                        Console.WriteLine($"[{Count}] {Parts[4]} {Parts[2]} {Parts[1]} {Parts[3]}");
+                        string StatusText = Parts.Length > 5 ? Parts[5] : "Time In";
+                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[2]} - {Parts[1]} | {StatusText} | {Parts[3]}");
                         Count++;
                     }
                 }
@@ -683,7 +689,8 @@ namespace NFC_Student_ID_Reader
                     string[] Parts = Line.Split('\t');
                     if (Parts[2] == FoundStudent.StudentNumber)
                     {
-                        Console.WriteLine($"{Parts[4]} | {Parts[3]}");
+                        string StatusText = Parts.Length > 5 ? Parts[5] : "Time In";
+                        Console.WriteLine($"{Parts[4]} | {StatusText} | {Parts[3]}");
                     }
                 }
             }
@@ -982,9 +989,13 @@ namespace NFC_Student_ID_Reader
             string NewRecord = $"{StudentInfo.UID}\t{StudentInfo.Name}\t{StudentInfo.StudentNumber}\t{timestamp}\t{SelectedSubject}\t{status}\t{ProfessorUsername}\n";
             File.AppendAllText(AttendancePath, NewRecord);
         }
-        public static bool HasRecentlyScanned(string StudentUID, string SelectedSubject, DateTime CurrentTime)
+        public static string GetAttendanceAction(string StudentUID, string SelectedSubject, DateTime CurrentTime)
         {
-            if (!File.Exists(AttendancePath)) return false;
+            if (!File.Exists(AttendancePath)) return "Time In";
+
+            bool HasTimedIn = false;
+            bool HasTimedOut = false;
+            bool IsOnCooldown = false;
 
             foreach (string RecordLine in File.ReadAllLines(AttendancePath))
             {
@@ -993,18 +1004,33 @@ namespace NFC_Student_ID_Reader
                 if (Parts[0] == StudentUID && Parts[4] == SelectedSubject)
                 {
                     DateTime RecordedTime = DateTime.Parse(Parts[3]);
-                    TimeSpan Difference = CurrentTime - RecordedTime;
 
-                    int MinutesPassed = (int)Difference.TotalMinutes;
-
-                    if (MinutesPassed < 15)
+                    if (RecordedTime.Date == CurrentTime.Date)
                     {
-                        return true;
+                        TimeSpan Difference = CurrentTime - RecordedTime;
+                        int MinutesPassed = (int)Difference.TotalMinutes;
+
+                        if (MinutesPassed < 15)
+                        {
+                            IsOnCooldown = true;
+                        }
+
+                        if (Parts.Length > 5 && Parts[5] == "Time Out")
+                        {
+                            HasTimedOut = true;
+                        }
+                        else
+                        {
+                            HasTimedIn = true;
+                        }
                     }
                 }
             }
 
-            return false;
+            if (HasTimedOut) return "Already Timed Out";
+            if (IsOnCooldown) return "Cooldown";
+            if (HasTimedIn) return "Time Out";
+            return "Time In";
         }
         public static void DisplayStudentAttendance(Student FoundStudent)
         {
@@ -1019,7 +1045,8 @@ namespace NFC_Student_ID_Reader
                     string[] Parts = Line.Split('\t');
                     if (Parts[0] == FoundStudent.UID)
                     {
-                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[3]}");
+                        string StatusText = Parts.Length > 5 ? Parts[5] : "Time In";
+                        Console.WriteLine($"[{Count}] {Parts[4]} | {StatusText} | {Parts[3]}");
                         Count++;
                     }
                 }

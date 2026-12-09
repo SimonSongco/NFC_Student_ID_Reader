@@ -420,8 +420,7 @@ namespace NFC_Student_ID_Reader
 
                     if (Parts[4] == classID)
                     {
-                        string StatusText = Parts.Length > 5 ? Parts[5] : "Time In";
-                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[2]} - {Parts[1]} | {StatusText} | {Parts[3]}");
+                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[2]} - {Parts[1]} | {Parts[5]} | {Parts[3]}");
                         Count++;
                     }
                 }
@@ -865,8 +864,6 @@ namespace NFC_Student_ID_Reader
 
         public static Student FindStudentByUID(string IdCard)
         {
-            if (!File.Exists(DatabasePath)) return null;
-
             foreach (string StudentLine in File.ReadAllLines(DatabasePath))
             {
                 string[] Parts = StudentLine.Split('\t');
@@ -930,11 +927,19 @@ namespace NFC_Student_ID_Reader
         public bool ValidatedStudent(string SelectedClass = "")
         {
             if (!isRegistered) return false;
-            if (SelectedClass == "") return true;
 
             string[] ClassParts = SelectedClass.Split('-');
             string RequiredSubject = ClassParts[0].Trim();
-            string RequiredSection = ClassParts.Length > 1 ? ClassParts[1].Trim() : "";
+            string RequiredSection;
+
+            if (ClassParts.Length > 1)
+            {
+                RequiredSection = ClassParts[1].Trim();
+            }
+            else
+            {
+                RequiredSection = "";
+            }
 
             if (RequiredSection != "" && Section != RequiredSection)
             {
@@ -1036,8 +1041,7 @@ namespace NFC_Student_ID_Reader
                     string[] Parts = Line.Split('\t');
                     if (Parts[0] == FoundStudent.UID)
                     {
-                        string StatusText = Parts.Length > 5 ? Parts[5] : "Time In";
-                        Console.WriteLine($"[{Count}] {Parts[4]} | {StatusText} | {Parts[3]}");
+                        Console.WriteLine($"[{Count}] {Parts[4]} | {Parts[5]} | {Parts[3]}");
                         Count++;
                     }
                 }
@@ -1243,7 +1247,17 @@ namespace NFC_Student_ID_Reader
                 Console.WriteLine("Select a Violation Category:");
                 for (int i = 0; i < Categories.Count; i++)
                 {
-                    string Severity = Categories[i].IsMajor ? "Major" : "Minor";
+                    string Severity;
+
+                    if (Categories[i].IsMajor)
+                    {
+                        Severity = "Major";
+                    }
+                    else
+                    {
+                        Severity = "Minor";
+                    }
+
                     Console.WriteLine($"[{i + 1}] {Categories[i].CategoryName} ({Severity})");
                 }
 

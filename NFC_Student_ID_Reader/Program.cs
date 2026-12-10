@@ -11,6 +11,8 @@ namespace NFC_Student_ID_Reader
     {
         static void Main(string[] args)
         {
+            InitializeDatabaseFiles();
+
             NFCReader Reader = new NFCReader();
             if (!Reader.Initialized())
             {
@@ -69,6 +71,62 @@ namespace NFC_Student_ID_Reader
                 }
             }
         }
+
+        static void InitializeDatabaseFiles()
+        {
+            if (!File.Exists("LoginInfo.txt"))
+            {
+                string[] DefaultLogins =
+                {
+                    "Simon\t123\tProfessor\tObject Oriented Programming - BSIT 2A\tObject Oriented Programming - BSIT 2B\tIntro To Database - BSIT 2A\tPE3 - BSIT 2A\tPE3 - BSIT 2B\tReadings in Philippine History - BSIT 2A",
+                    "Aldin\t123\tProfessor\tIC3 - BSIT 2A\tIC3 - BSIT 2B\tPE3 - BSIT 2B\tQuantitative Methods - BSIT 2B\tQuantitative Methods - BSIT 2A\tPlatform Technologies - BSIT 2B",
+                    "Tracee\t123\tGuard",
+                    "Verge\t123\tAdmin"
+                };
+                File.WriteAllLines("LoginInfo.txt", DefaultLogins);
+            }
+
+            if (!File.Exists("StudentDatabase.txt"))
+            {
+                string[] DefaultStudents =
+                {
+                    "3958132419\t25-0040c\tSimon Matthew M. Songco\tBSIT 2B\t",
+                    "3956404035\t25-0073c\tRezdee David T. Navarro\tBSIT 2B\tNSTP\tPE\tOOP\tDatabase\tRPH",
+                    "3960319075\t25-0050c\tAldin Oliver D. Oseña\tBSIT 2B\tOOP\tDatabase\tRPH\tPlatTech",
+                    "3957838291\t25-0090c\tKyle Dale E. Luces\tBSIT 2B\tNSTP\tPE\tRPH\tPlatTech",
+                    "2572121030\t25-0126c\tShan Andrei V. Quiambao\tBSIT 2B\tRPH\tPE\tNSTP\tPlatTech\tOOP",
+                    "2992500983\t25-0121c\tAriane Lorraine L. Abante\tBSIT 2A\tOOP\tDatabase\tPlatTech",
+                    "3958109123\t25-0120c\tArtignian Cedric C. Cuaresma\tBSIT 2A\tPE\tNSTP\tWriting",
+                    "2571974374\t25-0098c\tKeeyan Izach S. Segismundo\tBSIT 2A\tNSTP\tOOP\tDatabase",
+                    "3956497331\t25-0271c\tPaul Quincy P. Espineda\tBSIT 2A"
+                };
+                File.WriteAllLines("StudentDatabase.txt", DefaultStudents);
+            }
+
+            if (!File.Exists("ViolationCategories.txt"))
+            {
+                string[] DefaultCategories =
+                {
+                    "1\tImproper School Uniform\tfalse",
+                    "2\tUsing Mobile Phones / Gadgets in Class\tfalse",
+                    "3\tEating Inside Classroom\tfalse",
+                    "4\tEating in Prohibited Areas\tfalse",
+                    "5\tLittering\tfalse",
+                    "6\tDisturbing Peace and Order\tfalse",
+                    "7\tLoitering\tfalse",
+                    "8\tAccessing Restricted Areas\tfalse",
+                    "9\tViolating Speak English Policy\tfalse",
+                    "10\tCheating / Plagiarism / Unpermitted AI\ttrue",
+                    "11\tVandalism\ttrue",
+                    "12\tSmoking / E-Cigarettes on Campus\ttrue",
+                    "13\tLending / Borrowing / Using Another ID\ttrue",
+                    "14\tDisrespect of Authority\ttrue",
+                    "15\tBullying / Cyber Bullying\ttrue"
+                };
+                File.WriteAllLines("ViolationCategories.txt", DefaultCategories);
+            }
+        }
+
         static void ShowProfessorMenu(Professor Prof)
         {
             bool ProfMenu = true;
@@ -223,6 +281,8 @@ namespace NFC_Student_ID_Reader
 
         public static User Authenticate(string InputUsername, string InputPassword)
         {
+            if (!File.Exists(LoginPath)) return null;
+
             foreach (string Line in File.ReadAllLines(LoginPath))
             {
                 string[] Parts = Line.Split('\t');

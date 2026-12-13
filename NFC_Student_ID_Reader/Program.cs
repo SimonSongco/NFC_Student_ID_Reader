@@ -2566,14 +2566,9 @@ namespace NFC_Student_ID_Reader
             foreach (Violation Cat in Categories)
             {
                 string MajorText;
-                if (Cat.IsMajor)
-                {
-                    MajorText = "true";
-                }
-                else
-                {
-                    MajorText = "false";
-                }
+                if (Cat.IsMajor) MajorText = "true";
+                else MajorText = "false";
+
                 Lines.Add($"{Cat.CategoryID}\t{Cat.CategoryName}\t{MajorText}");
             }
             File.WriteAllLines(CategoriesPath, Lines);

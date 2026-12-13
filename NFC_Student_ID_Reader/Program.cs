@@ -214,8 +214,9 @@ namespace NFC_Student_ID_Reader
                 Console.WriteLine("[1] View All Violations");
                 Console.WriteLine("[2] Search Student Records");
                 Console.WriteLine("[3] Manage Violation Categories");
-                Console.WriteLine("[4] Generate Violation Reports");
-                Console.WriteLine("[5] Logout");
+                Console.WriteLine("[4] Manage Violation Records");
+                Console.WriteLine("[5] Generate Violation Reports");
+                Console.WriteLine("[6] Logout");
                 ConsoleKeyInfo AdminChoice = Console.ReadKey();
 
                 switch (AdminChoice.Key)
@@ -230,9 +231,12 @@ namespace NFC_Student_ID_Reader
                         admin.ManageViolationCategories();
                         break;
                     case ConsoleKey.D4:
-                        admin.GenerateViolationReport();
+                        admin.ManageViolationRecords();
                         break;
                     case ConsoleKey.D5:
+                        admin.GenerateViolationReport();
+                        break;
+                    case ConsoleKey.D6:
                         admin.Logout();
                         AdminMenu = false;
                         break;
@@ -831,6 +835,66 @@ namespace NFC_Student_ID_Reader
                         }
                         break;
                     }
+                }
+            }
+        }
+        public void ManageViolationRecords()
+        {
+            if (!File.Exists(ViolationRecord.ViolationsPath))
+            {
+                Console.Clear();
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            List<string> Lines = File.ReadAllLines(ViolationRecord.ViolationsPath).ToList();
+            if (Lines.Count == 0)
+            {
+                Console.Clear();
+                Console.WriteLine("No violation records found.");
+                Console.ReadKey();
+                return;
+            }
+
+            Console.Clear();
+            Console.WriteLine("=== Manage Violation Records ===\n");
+            foreach (string Line in Lines)
+            {
+                string[] Parts = Line.Split('\t');
+                Console.WriteLine($"[{Parts[0]}] {Parts[1]} - {Parts[2]} | {Parts[3]} ({Parts[4]}) | Notes: {Parts[5]}");
+            }
+
+            Console.Write("\nEnter Record ID to Manage (or Enter to cancel): ");
+            string TargetID = Console.ReadLine();
+            if (TargetID == "") return;
+
+            for (int i = 0; i < Lines.Count; i++)
+            {
+                string[] Parts = Lines[i].Split('\t');
+                if (Parts[0] == TargetID)
+                {
+                    Console.WriteLine("[1] Edit Notes");
+                    Console.WriteLine("[2] Delete Record");
+                    ConsoleKeyInfo Choice = Console.ReadKey();
+
+                    if (Choice.Key == ConsoleKey.D1)
+                    {
+                        Console.Write("\nNew Notes: ");
+                        Parts[5] = Console.ReadLine();
+                        Lines[i] = string.Join("\t", Parts);
+                        File.WriteAllLines(ViolationRecord.ViolationsPath, Lines);
+                        Console.WriteLine("Record Updated!");
+                        Thread.Sleep(1000);
+                    }
+                    else if (Choice.Key == ConsoleKey.D2)
+                    {
+                        Lines.RemoveAt(i);
+                        File.WriteAllLines(ViolationRecord.ViolationsPath, Lines);
+                        Console.WriteLine("\nRecord Deleted!");
+                        Thread.Sleep(1000);
+                    }
+                    break;
                 }
             }
         }

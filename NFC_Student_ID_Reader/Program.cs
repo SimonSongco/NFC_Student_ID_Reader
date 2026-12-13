@@ -28,7 +28,7 @@ namespace NFC_Student_ID_Reader
                 ShowStartScreen(Reader.Initialized());
                 ConsoleKeyInfo StartChoice = Console.ReadKey(true);
 
-                if (StartChoice.Key == ConsoleKey.D2 || StartChoice.Key == ConsoleKey.NumPad2)
+                if (StartChoice.Key == ConsoleKey.D0 || StartChoice.Key == ConsoleKey.NumPad0)
                 {
                     Console.ForegroundColor = ConsoleColor.White;
                     Console.Clear();
@@ -139,7 +139,7 @@ namespace NFC_Student_ID_Reader
 
             Console.Write("║");
             Console.ForegroundColor = ConsoleColor.Gray;
-            Console.Write("   [2] Exit System                                    ");
+            Console.Write("   [0] Exit System                                    ");
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine("║");
 
@@ -326,7 +326,7 @@ namespace NFC_Student_ID_Reader
 
                 Console.Write("║");
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("   [6] Logout                                         ");
+                Console.Write("   [0] Logout                                         ");
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("║");
 
@@ -362,7 +362,7 @@ namespace NFC_Student_ID_Reader
                     case ConsoleKey.D5:
                         Prof.ViewStudentViolation("");
                         break;
-                    case ConsoleKey.D6:
+                    case ConsoleKey.D0:
                         Prof.Logout();
                         ProfMenu = false;
                         break;
@@ -424,7 +424,7 @@ namespace NFC_Student_ID_Reader
 
                 Console.Write("║");
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("   [4] Logout                                         ");
+                Console.Write("   [0] Logout                                         ");
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("║");
 
@@ -449,7 +449,7 @@ namespace NFC_Student_ID_Reader
                     case ConsoleKey.NumPad3:
                         guard.ViewViolationList();
                         break;
-                    case ConsoleKey.D4:
+                    case ConsoleKey.D0:
                     case ConsoleKey.NumPad4:
                         guard.Logout();
                         GuardMenu = false;
@@ -523,7 +523,7 @@ namespace NFC_Student_ID_Reader
 
                 Console.Write("║");
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("   [6] Logout                                         ");
+                Console.Write("   [0] Logout                                         ");
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("║");
 
@@ -556,7 +556,7 @@ namespace NFC_Student_ID_Reader
                     case ConsoleKey.NumPad5:
                         admin.GenerateViolationReport();
                         break;
-                    case ConsoleKey.D6:
+                    case ConsoleKey.D0:
                     case ConsoleKey.NumPad6:
                         admin.Logout();
                         AdminMenu = false;
